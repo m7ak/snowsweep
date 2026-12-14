@@ -88,7 +88,7 @@ namespace SnowSweep
             };
             g.Children.Add(bg);
 
-            // fulgi decorativi
+            // decorative snowflakes
             var deco = new Canvas { IsHitTestVisible = false, ClipToBounds = true };
             var rnd = new Random(3);
             for (int i = 0; i < 16; i++)

@@ -14,17 +14,17 @@ namespace SnowSweep
         public Verdict V = Verdict.Unknown;
         public string Title, What, Advice;
         public InstalledApp App;
-        /// <summary>Actiune speciala: "recycle", "hiberfil", "winold", "dism".</summary>
+        /// <summary>Special action: "recycle", "hiberfil", "winold", "dism".</summary>
         public string Special;
-        /// <summary>La foldere "sigure": stergem doar continutul, pastram folderul (aplicatiile il asteapta).</summary>
+        /// <summary>For "safe" folders: delete only the contents and keep the folder (apps expect it to exist).</summary>
         public bool KeepFolder = true;
-        /// <summary>Nu il propunem la curatarea automata (decizie prea personala sau riscanta).</summary>
+        /// <summary>Never offered in automatic cleanup (too personal or risky a decision).</summary>
         public bool NoSweep;
     }
 
     /// <summary>
-    /// "Creierul" aplicatiei: explica ce este un fisier/folder si daca poate fi sters in siguranta.
-    /// Regulile sunt conservatoare: SAFE inseamna doar cache/temp/rapoarte care se refac singure.
+    /// The app's "brain": explains what a file/folder is and whether it can be deleted safely.
+    /// Rules are conservative: SAFE only means caches/temp/reports that rebuild themselves.
     /// </summary>
     static class Advisor
     {
@@ -61,7 +61,7 @@ namespace SnowSweep
                         {
                             var il = N(x.InstallLocation);
                             if (il.Length < 4) continue;
-                            // ignoram locatii prea generale (radacina, Program Files, Windows...)
+                            // skip locations that are too generic (drive root, Program Files, Windows...)
                             if (il == pf || il == pf86 || il == win || il == pd || il == profile || il == local || il == roaming || il.Count(c => c == '\\') < 1) continue;
                             if (il == pf + "\\common files" || il == pf86 + "\\common files") continue;
                             l.Add((il, x));
@@ -146,7 +146,7 @@ namespace SnowSweep
             var ext = isDir ? "" : Fmt.Ext(name);
             Insight r;
 
-            // ---------- radacina discului de sistem ----------
+            // ---------- system drive root ----------
             if (parent == sysRoot || parent + "\\" == sysRoot)
             {
                 r = RootItem(name, isDir);
@@ -156,7 +156,7 @@ namespace SnowSweep
             // ---------- Windows ----------
             if (Under(p, win)) return WindowsItem(p, name, isDir);
 
-            // ---------- Program Files: radacina si componente Windows ----------
+            // ---------- Program Files: root and Windows components ----------
             if (p == pf || p == pf86)
                 return I(Verdict.System, "Program Files", "Program Files",
                     "Where installed programs live. It's big because of the programs (and games) you installed — open it to see exactly which one takes the space.",
@@ -172,19 +172,19 @@ namespace SnowSweep
                     "Shared files used by Windows and many programs.", "Fișiere comune folosite de Windows și de multe programe.",
                     "Keep it.", "Păstrează-l.");
 
-            // ---------- reguli precise pentru junk cunoscut ----------
+            // ---------- precise rules for known junk ----------
             r = KnownJunk(p, name, parent, isDir);
             if (r != null) return r;
 
-            // ---------- program instalat ----------
+            // ---------- installed program ----------
             r = AppItem(p, name);
             if (r != null) return r;
 
-            // ---------- jocuri / launchere ----------
+            // ---------- games / launchers ----------
             r = GameItem(p, name, parent, isDir);
             if (r != null) return r;
 
-            // ---------- folder orfan in Program Files ----------
+            // ---------- orphan folder in Program Files ----------
             if (isDir && (parent == pf || parent == pf86))
             {
                 if (!Ready) return I(Verdict.Unknown, name, name, L.T("Analyzing…", "Se analizează…"), "Se analizează…");
@@ -195,11 +195,11 @@ namespace SnowSweep
                     "Dacă nu-l recunoști, uită-te întâi înăuntru (Arată în Explorer). Resturile programelor dezinstalate se pot șterge.");
             }
 
-            // ---------- folderul utilizatorului ----------
+            // ---------- user folder ----------
             r = ProfileItem(p, name, parent, isDir);
             if (r != null) return r;
 
-            // ---------- dupa tipul fisierului ----------
+            // ---------- by file type ----------
             if (!isDir)
             {
                 r = FileItem(p, name, ext);
@@ -356,7 +356,7 @@ namespace SnowSweep
             if (p.EndsWith("\\steam\\appcache\\httpcache") || p.EndsWith("\\steam\\htmlcache") || p.EndsWith("\\steam\\dumps") || p.EndsWith("\\steam\\logs") || p.EndsWith("\\steam\\depotcache"))
                 return Cache();
 
-            // cache-uri pentru dezvoltatori
+            // developer caches
             if (Under(p, local + "\\npm-cache") || Under(p, roaming + "\\npm-cache") || Under(p, local + "\\pip\\cache") || Under(p, local + "\\yarn\\cache") || Under(p, local + "\\nuget\\v3-cache") || Under(p, local + "\\pnpm-cache"))
                 return I(Verdict.Safe, "Developer package cache", "Cache de pachete pentru programare", "Downloaded packages (npm, pip, yarn, NuGet) kept for faster installs.", "Pachete descărcate (npm, pip, yarn, NuGet) păstrate pentru instalări mai rapide.",
                     "Safe to delete; they are downloaded again when needed.", "Se pot șterge; se descarcă din nou când e nevoie.");
@@ -372,7 +372,7 @@ namespace SnowSweep
                 return I(Verdict.Optional, "iPhone / iPad backups", "Backup-uri iPhone / iPad", "Backups made by iTunes or Apple Devices.", "Backup-uri făcute de iTunes sau Apple Devices.",
                     "Delete old backups of devices you no longer have.", "Șterge backup-urile vechi ale dispozitivelor pe care nu le mai ai.");
 
-            // foldere cache in datele aplicatiilor
+            // cache folders inside app data
             if (isDir && CacheNames.Contains(name) && (Under(p, profile + "\\appdata") || UnderStrict(p, pd)))
                 return name == "logs" || name == "log" ? Logs() : name.Contains("crash") || name == "dumps" ? Crash() : Cache();
             return null;
@@ -401,7 +401,7 @@ namespace SnowSweep
                 ins.App = app;
                 return ins;
             }
-            // folder care contine programe (ex. un folder de producator)
+            // folder that contains programs (e.g. a vendor folder)
             var inside = locs.Where(t => t.loc.StartsWith(p + "\\")).Select(t => t.app).GroupBy(a => a.Name).Select(g => g.First()).ToList();
             if (inside.Count > 0)
             {
@@ -522,7 +522,7 @@ namespace SnowSweep
             return null;
         }
 
-        // ------------------------------------------------------------ curatare
+        // ------------------------------------------------------------ cleaning
 
         public static long FreeSpace()
         {
@@ -551,14 +551,14 @@ namespace SnowSweep
         public static void ForceDelete(string dir)
         {
             if (!Directory.Exists(dir)) return;
-            var sid = "*S-1-5-32-544"; // grupul Administrators, independent de limba Windows
+            var sid = "*S-1-5-32-544"; // Administrators group, independent of the Windows language
             RunHidden("takeown.exe", "/F \"" + dir + "\" /R /A");
             RunHidden("icacls.exe", "\"" + dir + "\" /grant " + sid + ":F /T /C /Q");
             RunHidden("cmd.exe", "/c rd /s /q \"" + dir + "\"");
             if (Directory.Exists(dir)) FileOps.DeletePermanent(dir, true, out _);
         }
 
-        /// <summary>Curata un element dupa verdictul lui. Returneaza (bytes eliberati, elemente esuate).</summary>
+        /// <summary>Cleans an item according to its verdict. Returns (bytes freed, items failed).</summary>
         public static (long freed, int failed) Clean(string path, bool isDir, Insight ins)
         {
             switch (ins.Special)
@@ -589,7 +589,7 @@ namespace SnowSweep
                     return (Math.Max(0, FreeSpace() - before), Directory.Exists(path) ? 1 : 0);
                 }
             }
-            // plasa de siguranta: nu stergem niciodata ce nu e marcat sigur/optional
+            // safety net: never delete anything not marked safe/optional
             if (ins.V != Verdict.Safe && ins.V != Verdict.Optional) return (0, 0);
             if (!isDir)
             {

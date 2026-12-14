@@ -38,7 +38,7 @@ namespace SnowSweep
             return (v * 100).ToString(v < 0.1 ? "0.0" : "0", C) + "%";
         }
 
-        /// <summary>Numar + substantiv, cu pluralul corect in limba curenta (in romana: 1 fisier, 5 fisiere, 20 de fisiere).</summary>
+        /// <summary>Number + noun with the correct plural for the current language (Romanian: 1 fișier, 5 fișiere, 20 de fișiere).</summary>
         public static string Count(long n, string en1, string enN, string ro1, string roN)
         {
             if (!L.Ro) return n == 1 ? "1 " + en1 : Num(n) + " " + enN;

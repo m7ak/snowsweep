@@ -264,7 +264,7 @@ namespace SnowSweep
             return g;
         }
 
-        // ------------------------------------------------------------ scanare
+        // ------------------------------------------------------------ scanning
 
         public async void StartScan(string path)
         {
@@ -315,7 +315,7 @@ namespace SnowSweep
             }
         }
 
-        // ------------------------------------------------------------ analiza "ce e sigur de sters"
+        // ------------------------------------------------------------ "what is safe to delete" analysis
 
         async void Analyze()
         {
@@ -330,7 +330,7 @@ namespace SnowSweep
             if (ver != analyzeVersion || r != root) return;
             finds = f;
             ShowBanner();
-            Render(); // badge-urile pentru folderele din Program Files depind de lista de programe
+            Render(); // Program Files badges depend on the installed-programs list
         }
 
         static List<SweepItem> Collect(DirNode root, List<FileEntry> top)
@@ -551,7 +551,7 @@ namespace SnowSweep
             }
         }
 
-        // ------------------------------------------------------------ afisare
+        // ------------------------------------------------------------ rendering
 
         async void Render()
         {
@@ -751,7 +751,7 @@ namespace SnowSweep
             return row;
         }
 
-        // ------------------------------------------------------------ informatii + actiuni
+        // ------------------------------------------------------------ info + actions
 
         async void ShowInfo(string name, string path, bool isDir, long size, DirNode node, Insight ins)
         {

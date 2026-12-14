@@ -37,7 +37,7 @@ namespace SnowSweep
             return new SafetyResult();
         }
 
-        /// <summary>Goleste un folder (sterge tot continutul), dar pastreaza folderul.</summary>
+        /// <summary>Empties a folder (deletes all contents) but keeps the folder.</summary>
         public static long EmptyDir(string dir, out int failed)
         {
             long freed = 0; int f = 0;
@@ -59,7 +59,7 @@ namespace SnowSweep
             return freed;
         }
 
-        /// <summary>Muta in Cosul de reciclare (ruleaza pe un fir STA dedicat).</summary>
+        /// <summary>Moves to the Recycle Bin (runs on a dedicated STA thread).</summary>
         public static Task<string> ToRecycleBin(string path, bool isDir)
         {
             var tcs = new TaskCompletionSource<string>();
@@ -80,7 +80,7 @@ namespace SnowSweep
             return tcs.Task;
         }
 
-        /// <summary>Stergere definitiva. Returneaza bytes eliberati; failed = cate elemente nu s-au putut sterge.</summary>
+        /// <summary>Permanent delete. Returns bytes freed; failed = how many items couldn't be deleted.</summary>
         public static long DeletePermanent(string path, bool isDir, out int failed)
         {
             failed = 0;

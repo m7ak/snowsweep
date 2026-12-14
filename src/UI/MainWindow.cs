@@ -114,7 +114,7 @@ namespace SnowSweep
                 try
                 {
                     var hwnd = new WindowInteropHelper(this).Handle;
-                    int pref = 2; // colturi rotunjite pe Windows 11
+                    int pref = 2; // rounded corners on Windows 11
                     Native.DwmSetWindowAttribute(hwnd, 33, ref pref, sizeof(int));
                     int dark = 1;
                     Native.DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int));
@@ -141,7 +141,7 @@ namespace SnowSweep
             root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(232) });
             root.ColumnDefinitions.Add(new ColumnDefinition());
 
-            // lumina rece difuza in coltul din dreapta-sus
+            // soft cold glow in the top-right corner
             var glow = new Ellipse
             {
                 Width = 700, Height = 520, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
@@ -248,7 +248,7 @@ namespace SnowSweep
             Close();
         }
 
-        // panou personalizat (folosit de "Review & clean")
+        // custom overlay panel (used by "Review & clean")
         public void ShowPanel(UIElement content, double width)
         {
             if (dialogTcs != null) CloseDialog(-1);
@@ -300,7 +300,7 @@ namespace SnowSweep
             Grid.SetRow(nav, 1);
             g.Children.Add(nav);
 
-            // troian de zapada + status
+            // snow drift + status
             var bottom = new Grid { Height = 120 };
             var pile = new Path
             {
@@ -391,7 +391,7 @@ namespace SnowSweep
                 label.Foreground = sel ? Th.Text : Th.Text2;
                 label.FontWeight = sel ? FontWeights.SemiBold : FontWeights.Normal;
             }
-            // pastram fundalul corect al elementului selectat cand iese mouse-ul
+            // keep the selected item's background when the mouse leaves
             foreach (var kv in navs)
             {
                 var item = kv.Value.item;
@@ -412,7 +412,7 @@ namespace SnowSweep
             if (sender is Border b && navs.TryGetValue(currentKey, out var n) && n.item == b) b.Background = Th.Br("#16203A");
         }
 
-        // ---------------- dialoguri ----------------
+        // ---------------- dialogs ----------------
 
         public Task<int> ShowDialogCard(string title, string message, string glyph, Brush accent, (string text, BtnKind kind)[] buttons)
         {

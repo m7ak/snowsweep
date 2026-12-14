@@ -29,7 +29,7 @@ namespace SnowSweep
         const int TopN = 250;
         readonly object topLock = new object();
         readonly List<FileEntry> top = new List<FileEntry>();
-        long topMin = 1024 * 1024; // ignoram fisierele sub 1 MB pentru "cele mai mari"
+        long topMin = 1024 * 1024; // skip files under 1 MB for "largest files"
         CancellationToken ct;
 
         public DirNode Root;
@@ -55,12 +55,12 @@ namespace SnowSweep
             {
                 if ((attr & Native.ATTR_DIRECTORY) != 0)
                 {
-                    if ((attr & Native.ATTR_REPARSE) != 0) return; // jonctiuni / link-uri: evitam buclele
+                    if ((attr & Native.ATTR_REPARSE) != 0) return; // junctions / links: avoid loops
                     kids.Add(new DirNode { Name = n, Path = Native.Combine(node.Path, n), Parent = node });
                 }
                 else
                 {
-                    if (Native.IsCloudOnly(attr)) return; // fisiere OneDrive doar online: nu ocupa disk
+                    if (Native.IsCloudOnly(attr)) return; // online-only OneDrive files: they take no disk space
                     own += size; cnt++;
                     if (size > Volatile.Read(ref topMin)) AddTop(Native.Combine(node.Path, n), n, size, time);
                 }
@@ -116,7 +116,7 @@ namespace SnowSweep
             return list;
         }
 
-        /// <summary>Gaseste nodul pentru un folder (dupa calea completa).</summary>
+        /// <summary>Finds the node for a folder (by full path).</summary>
         public static DirNode Find(DirNode root, string dirPath)
         {
             if (root == null) return null;

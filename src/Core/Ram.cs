@@ -36,7 +36,7 @@ namespace SnowSweep
             return (0, 0);
         }
 
-        /// <summary>Goleste working set-ul proceselor si (optional) lista standby. Returneaza bytes eliberati.</summary>
+        /// <summary>Trims process working sets and (optionally) the standby list. Returns bytes freed.</summary>
         public static long Optimize(bool purgeStandby)
         {
             var before = Status().avail;

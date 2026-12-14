@@ -2,7 +2,7 @@
 
 ![SnowSweep — know what fills your disk and free it up safely](docs/preview.png)
 
-### ⬇ [Download SnowSweep v1.1 (Windows 10 / 11)](https://github.com/m7ak/snowsweep/raw/snowsweep-v1/release/SnowSweep-v1.1.zip)
+### ⬇ [Download SnowSweep v1.1 (Windows 10 / 11)](https://github.com/m7ak/snowsweep/raw/main/release/SnowSweep-v1.1.zip)
 
 SnowSweep shows exactly what takes up your disk space, **explains what every big folder and file is**, tells you whether Windows needs it or it's junk, and removes everything that is 100% safe with one click.
 

@@ -5,7 +5,7 @@ using System.Windows.Media;
 
 namespace SnowSweep
 {
-    /// <summary>Ninsoare desenata direct (un singur element, foarte usor pentru procesor).</summary>
+    /// <summary>Snowfall drawn directly (a single element, very light on the CPU).</summary>
     class SnowLayer : FrameworkElement
     {
         class Flake { public double X, Y, R, Speed, Phase, Sway, Layer; }
@@ -101,7 +101,7 @@ namespace SnowSweep
         }
     }
 
-    /// <summary>Instalatie de Craciun cu becuri care sclipesc.</summary>
+    /// <summary>Christmas string lights with twinkling bulbs.</summary>
     class LightsLayer : FrameworkElement
     {
         static readonly Color[] Colors = { Th.Col("#FF5A5F"), Th.Col("#F4C152"), Th.Col("#3DDC97"), Th.Col("#6CB8FF"), Th.Col("#FF8BD1") };

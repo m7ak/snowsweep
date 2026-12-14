@@ -113,7 +113,7 @@ namespace SnowSweep
                     var path = IconPath(a.DisplayIcon);
                     if (path == null && !string.IsNullOrEmpty(a.InstallLocation) && Directory.Exists(a.InstallLocation))
                     {
-                        // cautam un .exe cu nume asemanator
+                        // look for an .exe with a similar name
                         var exe = Directory.EnumerateFiles(a.InstallLocation, "*.exe").FirstOrDefault(f =>
                             !Path.GetFileName(f).StartsWith("unins", StringComparison.OrdinalIgnoreCase));
                         path = exe;

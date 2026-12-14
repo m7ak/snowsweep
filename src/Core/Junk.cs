@@ -11,7 +11,7 @@ namespace SnowSweep
     class JunkTarget
     {
         public string Dir;
-        public Regex Pattern; // null = toate fisierele
+        public Regex Pattern; // null = all files
         public bool Recursive = true;
         public double MinAgeHours;
 
@@ -31,15 +31,15 @@ namespace SnowSweep
         public bool Checked;
         public bool IsRecycleBin;
         public Func<IEnumerable<JunkTarget>> Targets;
-        /// <summary>0 = sigur de sters, 1 = la alegerea ta (are un compromis).</summary>
+        /// <summary>0 = safe to delete, 1 = your choice (has a trade-off).</summary>
         public int Group;
-        /// <summary>Pentru categorii speciale: masurarea marimii si curatarea proprie.</summary>
+        /// <summary>For special categories: custom size probe and cleanup.</summary>
         public Func<long> Probe;
         public Func<(long freed, int failed)> Custom;
-        /// <summary>Text afisat cand marimea nu se poate estima dinainte.</summary>
+        /// <summary>Text shown when the size can't be estimated in advance.</summary>
         public string Note;
 
-        // rezultate
+        // results
         public long Size, Count;
         public bool Scanned;
         public List<(string path, long size)> Found = new List<(string, long)>();
@@ -121,7 +121,7 @@ namespace SnowSweep
             var upgradeDirs = new[] { "Windows.old", "$Windows.~BT", "$Windows.~WS", "$WinREAgent", "$GetCurrent" };
             return new List<JunkCategory>
             {
-                // ----------------------------- SIGUR DE STERS -----------------------------
+                // ----------------------------- SAFE TO DELETE -----------------------------
                 new JunkCategory
                 {
                     Name = L.T("Temporary files", "Fișiere temporare"), Glyph = "\uE7C3", Checked = true,
@@ -243,7 +243,7 @@ namespace SnowSweep
                     }
                 },
 
-                // ----------------------------- LA ALEGEREA TA -----------------------------
+                // ------------------------------ YOUR CHOICE -------------------------------
                 new JunkCategory
                 {
                     Group = 1, Name = L.T("Previous Windows installation", "Instalarea Windows anterioară"), Glyph = "\uE7EF", Checked = false,
@@ -378,7 +378,7 @@ namespace SnowSweep
             c.Scanned = true;
         }
 
-        /// <summary>Sterge fisierele gasite. Returneaza bytes eliberati.</summary>
+        /// <summary>Deletes the files found. Returns bytes freed.</summary>
         public static long Clean(JunkCategory c, out int failed)
         {
             failed = 0;
@@ -407,7 +407,7 @@ namespace SnowSweep
                 if (Native.DeleteFileForce(path)) freed += size;
                 else failed++;
             }
-            // stergem folderele ramase goale (dar nu folderul radacina)
+            // remove folders left empty (but not the root folder)
             foreach (var r in c.Roots)
                 if (r.Pattern == null && r.Recursive) RemoveEmptyDirs(r.Dir, true);
             return freed;
@@ -421,11 +421,11 @@ namespace SnowSweep
                 if ((attr & Native.ATTR_DIRECTORY) != 0 && (attr & Native.ATTR_REPARSE) == 0) subs.Add(Native.Combine(dir, n));
             });
             foreach (var s in subs) RemoveEmptyDirs(s, false);
-            if (!isRoot) Native.RemoveDirectoryW(Native.LongPath(dir)); // esueaza singur daca nu e gol
+            if (!isRoot) Native.RemoveDirectoryW(Native.LongPath(dir)); // fails on its own if not empty
         }
     }
 
-    /// <summary>Starea comuna a scanarii de junk (folosita de Acasa si de pagina Curatare).</summary>
+    /// <summary>Shared junk-scan state (used by Home and the Smart Clean page).</summary>
     class JunkState
     {
         public List<JunkCategory> Cats = Junk.Build();

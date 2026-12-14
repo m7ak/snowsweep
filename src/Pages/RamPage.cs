@@ -33,7 +33,7 @@ namespace SnowSweep
             top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
             top.ColumnDefinitions.Add(new ColumnDefinition());
 
-            // stanga: inel + statistici
+            // left: ring + stats
             var left = new Grid();
             left.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             left.ColumnDefinitions.Add(new ColumnDefinition());
@@ -57,7 +57,7 @@ namespace SnowSweep
             left.Children.Add(stats);
             top.Children.Add(Th.Card(left, 24));
 
-            // dreapta: optimizare
+            // right: optimize
             var right = new StackPanel();
             right.Children.Add(Th.IconBubble("", Th.Gold, Th.GoldSoft, 44, 18));
             var rt = Th.Txt(L.T("Free up memory", "Eliberează memoria"), 17, Th.Text, FontWeights.SemiBold, Th.Display);

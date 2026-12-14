@@ -28,7 +28,7 @@ namespace SnowSweep
             rescanBtn.Click += async () => { result.Text = ""; await J.ScanAsync(); };
             sp.Children.Add(Header(L.T("Smart Clean", "Curățare inteligentă"), L.T("Only things that are safe to remove: temp files, caches and leftovers. Windows, your programs and your files are never touched.", "Doar lucruri sigure de șters: fișiere temporare, cache-uri și resturi. Windows, programele și fișierele tale nu sunt atinse."), rescanBtn));
 
-            // card sumar
+            // summary card
             var g = new Grid();
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             g.ColumnDefinitions.Add(new ColumnDefinition());
@@ -67,7 +67,7 @@ namespace SnowSweep
             sumStack.Children.Add(safeRow);
             sp.Children.Add(list);
 
-            // nota + curatare avansata
+            // note + advanced cleanup
             var note = new Grid { Margin = new Thickness(0, 14, 0, 0) };
             note.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             note.ColumnDefinitions.Add(new ColumnDefinition());

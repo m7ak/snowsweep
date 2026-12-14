@@ -43,7 +43,7 @@ namespace SnowSweep
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         public static extern bool SetFileAttributesW(string lpFileName, uint dwFileAttributes);
 
-        // ---------- memorie ----------
+        // ---------- memory ----------
         [StructLayout(LayoutKind.Sequential)]
         public class MEMORYSTATUSEX
         {
@@ -114,7 +114,7 @@ namespace SnowSweep
             catch { return false; }
         }
 
-        // ---------- cos de reciclare ----------
+        // ---------- recycle bin ----------
         [StructLayout(LayoutKind.Sequential)]
         public struct SHQUERYRBINFO { public int cbSize; public long i64Size; public long i64NumItems; }
 
@@ -124,7 +124,7 @@ namespace SnowSweep
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
         public static extern int SHEmptyRecycleBinW(IntPtr hwnd, string pszRootPath, uint dwFlags);
 
-        // ---------- diverse ----------
+        // ---------- misc ----------
         [DllImport("dwmapi.dll")]
         public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 
@@ -171,7 +171,7 @@ namespace SnowSweep
 
         public static bool IsCloudOnly(uint attr) => (attr & (ATTR_OFFLINE | ATTR_RECALL_ON_OPEN | ATTR_RECALL_ON_DATA_ACCESS)) != 0;
 
-        /// <summary>Enumereaza intrarile dintr-un folder (fara recursivitate). Callback: nume, atribute, marime, data scrierii.</summary>
+        /// <summary>Enumerates a folder's entries (non-recursive). Callback: name, attributes, size, last write time.</summary>
         public static bool Enumerate(string dir, Action<string, uint, long, DateTime> onEntry)
         {
             var pattern = LongPath(dir).TrimEnd('\\') + "\\*";
@@ -190,7 +190,7 @@ namespace SnowSweep
             return true;
         }
 
-        /// <summary>Calculeaza marimea totala a unui folder (cu limita de timp).</summary>
+        /// <summary>Computes a folder's total size (with a time budget).</summary>
         public static long FolderSize(string dir, TimeSpan budget)
         {
             long total = 0;

@@ -74,7 +74,7 @@ namespace SnowSweep
         public static DropShadowEffect Shadow(double blur = 30, double opacity = 0.45) =>
             new DropShadowEffect { BlurRadius = blur, ShadowDepth = 6, Direction = 270, Opacity = opacity, Color = Colors.Black };
 
-        /// <summary>Stil subtire pentru scrollbar (incarcat din XAML la pornire; daca esueaza, ramane cel implicit).</summary>
+        /// <summary>Thin scrollbar style (loaded from XAML at startup; falls back to the default if it fails).</summary>
         public static void Install(Application app)
         {
             const string xaml = @"
@@ -179,7 +179,7 @@ namespace SnowSweep
         }
     }
 
-    /// <summary>Traduceri: engleza implicit, romana optional.</summary>
+    /// <summary>Translations: English by default, Romanian optional.</summary>
     static class L
     {
         public static bool Ro => Settings.Lang == "ro";

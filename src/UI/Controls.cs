@@ -13,7 +13,7 @@ namespace SnowSweep
 
     static class Interact
     {
-        /// <summary>Face un Border clicabil, cu hover. Click-ul e declansat la eliberarea mouse-ului peste element.</summary>
+        /// <summary>Makes a Border clickable with hover. The click fires when the mouse is released over the element.</summary>
         public static T Clickable<T>(T b, Action click, Brush normal = null, Brush hover = null, Brush press = null) where T : Border
         {
             normal = normal ?? Th.Clear;
@@ -90,7 +90,7 @@ namespace SnowSweep
         public Btn Tip(string t) { ToolTip = t; return this; }
     }
 
-    /// <summary>Bara de progres simpla, bazata pe coloane "star".</summary>
+    /// <summary>Simple progress bar based on "star" columns.</summary>
     class Bar : Grid
     {
         readonly ColumnDefinition c0, c1;
@@ -124,7 +124,7 @@ namespace SnowSweep
         public Brush Fill { set => fill.Background = value; }
     }
 
-    /// <summary>Bara de progres nedeterminata (o stralucire care aluneca).</summary>
+    /// <summary>Indeterminate progress bar (a sliding shimmer).</summary>
     class Shimmer : Grid
     {
         readonly TranslateTransform tt = new TranslateTransform();
@@ -159,7 +159,7 @@ namespace SnowSweep
         }
     }
 
-    /// <summary>Indicator circular (inel) cu animatie.</summary>
+    /// <summary>Animated circular (ring) indicator.</summary>
     class Ring : FrameworkElement
     {
         public static readonly DependencyProperty ValueProperty = DependencyProperty.Register("Value", typeof(double), typeof(Ring),
@@ -343,7 +343,7 @@ namespace SnowSweep
 
     static class Art
     {
-        /// <summary>Un brad stilizat, cu steluta si globulete.</summary>
+        /// <summary>A stylized Christmas tree with a star and ornaments.</summary>
         public static Canvas Tree(double scale = 1, bool ornaments = true)
         {
             var c = new Canvas { Width = 28 * scale, Height = 36 * scale };
