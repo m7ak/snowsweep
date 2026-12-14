@@ -80,7 +80,7 @@ namespace SnowSweep
         public MainWindow()
         {
             Ui.Win = this;
-            Title = "SnowSweep — PC Cleaner";
+            Title = "SnowSweep — Smart PC Cleaner";
             Width = 1220; Height = 800; MinWidth = 1020; MinHeight = 660;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             WindowStyle = WindowStyle.None;
@@ -102,6 +102,7 @@ namespace SnowSweep
             Content = frame;
             frame.Child = BuildRoot();
 
+            Closed += (s, e) => { current?.OnHide(); snow.Stop(); };
             StateChanged += (s, e) =>
             {
                 frame.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
@@ -128,6 +129,7 @@ namespace SnowSweep
             {
                 Navigate("home");
                 if (Settings.Snow) snow.Start();
+                _ = Advisor.Init();
                 await Junk.ScanAsync();
             };
         }
@@ -168,6 +170,12 @@ namespace SnowSweep
             content.Children.Add(lights);
 
             var caption = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
+            var langBtn = CaptionBtn(L.Ro ? "RO" : "EN", false, Th.Font);
+            ((TextBlock)langBtn.Child).FontSize = 11.5;
+            ((TextBlock)langBtn.Child).FontWeight = FontWeights.SemiBold;
+            langBtn.ToolTip = L.T("Schimbă în română", "Switch to English");
+            langBtn.Click += SwitchLanguage;
+            caption.Children.Add(langBtn);
             snowBtn = CaptionBtn("❄", false, Th.Symbol);
             snowBtn.Click += ToggleSnow;
             caption.Children.Add(snowBtn);
@@ -225,14 +233,39 @@ namespace SnowSweep
             snow.Visibility = Settings.Snow ? Visibility.Visible : Visibility.Collapsed;
             if (Settings.Snow) snow.Start(); else snow.Stop();
             UpdateSnowBtn();
-            ShowToast(Settings.Snow ? "Ninsoarea a pornit ❄" : "Ninsoarea s-a oprit", true);
+            ShowToast(Settings.Snow ? L.T("Snow is on ❄", "Ninsoarea a pornit ❄") : L.T("Snow is off", "Ninsoarea s-a oprit"), true);
+        }
+
+        void SwitchLanguage()
+        {
+            Settings.Lang = L.Ro ? "en" : "ro";
+            Settings.Save();
+            var w = new MainWindow { Left = Left, Top = Top, Width = Width, Height = Height, WindowStartupLocation = WindowStartupLocation.Manual };
+            if (WindowState == WindowState.Maximized) w.WindowState = WindowState.Maximized;
+            Application.Current.MainWindow = w;
+            w.Show();
+            snow.Stop();
+            Close();
+        }
+
+        // panou personalizat (folosit de "Review & clean")
+        public void ShowPanel(UIElement content, double width)
+        {
+            if (dialogTcs != null) CloseDialog(-1);
+            ShowCard(content, width);
+        }
+
+        public void ClosePanel()
+        {
+            dialogLayer.Visibility = Visibility.Collapsed;
+            dialogLayer.Children.Clear();
         }
 
         void UpdateSnowBtn()
         {
             if (snowBtn == null) return;
             ((TextBlock)snowBtn.Child).Foreground = Settings.Snow ? Th.Ice : Th.Text3;
-            snowBtn.ToolTip = Settings.Snow ? "Oprește ninsoarea" : "Pornește ninsoarea";
+            snowBtn.ToolTip = Settings.Snow ? L.T("Turn snow off", "Oprește ninsoarea") : L.T("Turn snow on", "Pornește ninsoarea");
         }
 
         UIElement BuildSidebar()
@@ -249,21 +282,21 @@ namespace SnowSweep
             logo.Children.Add(tree);
             var names = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             names.Children.Add(Th.Txt("SnowSweep", 18, Th.Text, FontWeights.SemiBold, Th.Display));
-            names.Children.Add(Th.Txt("PC Cleaner · Ediția de Crăciun", 11, Th.Text3));
+            names.Children.Add(Th.Txt(L.T("Smart PC Cleaner · Christmas Edition", "PC Cleaner · Ediția de Crăciun"), 11, Th.Text3));
             logo.Children.Add(names);
             g.Children.Add(logo);
 
             var nav = new StackPanel { Margin = new Thickness(14, 6, 14, 0) };
             nav.Children.Add(Section("GENERAL"));
-            nav.Children.Add(NavItem("home", "", "Acasă"));
-            nav.Children.Add(NavItem("disk", "", "Spațiu pe disk"));
-            nav.Children.Add(Section("CURĂȚARE"));
-            nav.Children.Add(NavItem("junk", "", "Curățare junk"));
-            nav.Children.Add(NavItem("ram", "", "Memorie RAM"));
-            nav.Children.Add(Section("ORDINE"));
-            nav.Children.Add(NavItem("apps", "", "Programe"));
-            nav.Children.Add(NavItem("startup", "", "Pornire Windows"));
-            nav.Children.Add(NavItem("organize", "", "Organizează fișiere"));
+            nav.Children.Add(NavItem("home", "", L.T("Home", "Acasă")));
+            nav.Children.Add(NavItem("disk", "", L.T("Disk space", "Spațiu pe disk")));
+            nav.Children.Add(Section(L.T("CLEANUP", "CURĂȚARE")));
+            nav.Children.Add(NavItem("junk", "", L.T("Smart Clean", "Curățare inteligentă")));
+            nav.Children.Add(NavItem("ram", "", L.T("Memory (RAM)", "Memorie RAM")));
+            nav.Children.Add(Section(L.T("ORGANIZE", "ORDINE")));
+            nav.Children.Add(NavItem("apps", "", L.T("Programs", "Programe")));
+            nav.Children.Add(NavItem("startup", "", L.T("Startup apps", "Pornire Windows")));
+            nav.Children.Add(NavItem("organize", "", L.T("Organize files", "Organizează fișiere")));
             Grid.SetRow(nav, 1);
             g.Children.Add(nav);
 
@@ -292,7 +325,7 @@ namespace SnowSweep
             bool admin = Native.IsAdmin();
             var status = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(24, 0, 0, 22) };
             status.Children.Add(new Ellipse { Width = 7, Height = 7, Fill = admin ? Th.Green : Th.Gold, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
-            status.Children.Add(Th.Txt(admin ? "Mod administrator" : "Mod limitat", 11.5, Th.Text2));
+            status.Children.Add(Th.Txt(admin ? L.T("Administrator mode", "Mod administrator") : L.T("Limited mode", "Mod limitat"), 11.5, Th.Text2));
             bottom.Children.Add(status);
             Grid.SetRow(bottom, 2);
             g.Children.Add(bottom);

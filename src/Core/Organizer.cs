@@ -17,14 +17,14 @@ namespace SnowSweep
     {
         public static List<OrgCategory> Categories() => new List<OrgCategory>
         {
-            new OrgCategory { Folder = "Imagini", Glyph = "", Exts = new[] { ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".heic", ".heif", ".svg", ".tif", ".tiff", ".ico", ".raw", ".cr2", ".nef", ".psd", ".avif" } },
-            new OrgCategory { Folder = "Video", Glyph = "", Exts = new[] { ".mp4", ".mkv", ".avi", ".mov", ".wmv", ".flv", ".webm", ".m4v", ".mpg", ".mpeg", ".3gp" } },
-            new OrgCategory { Folder = "Muzică", Glyph = "", Exts = new[] { ".mp3", ".wav", ".flac", ".aac", ".ogg", ".m4a", ".wma", ".opus", ".aiff" } },
-            new OrgCategory { Folder = "Documente", Glyph = "", Exts = new[] { ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".rtf", ".odt", ".ods", ".odp", ".csv", ".md", ".epub", ".xps" } },
-            new OrgCategory { Folder = "Arhive", Glyph = "", Exts = new[] { ".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz", ".iso", ".img", ".cab" } },
-            new OrgCategory { Folder = "Instalatori", Glyph = "", Exts = new[] { ".exe", ".msi", ".msix", ".msixbundle", ".appx", ".appxbundle", ".apk" } },
-            new OrgCategory { Folder = "Cod", Glyph = "", Exts = new[] { ".py", ".js", ".ts", ".html", ".htm", ".css", ".json", ".xml", ".cs", ".cpp", ".c", ".h", ".java", ".php", ".sql", ".ps1", ".bat", ".sh", ".ipynb" } },
-            new OrgCategory { Folder = "Torrente", Glyph = "", Exts = new[] { ".torrent" } },
+            new OrgCategory { Folder = L.T("Images", "Imagini"), Glyph = "", Exts = new[] { ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".heic", ".heif", ".svg", ".tif", ".tiff", ".ico", ".raw", ".cr2", ".nef", ".psd", ".avif" } },
+            new OrgCategory { Folder = L.T("Videos", "Video"), Glyph = "", Exts = new[] { ".mp4", ".mkv", ".avi", ".mov", ".wmv", ".flv", ".webm", ".m4v", ".mpg", ".mpeg", ".3gp" } },
+            new OrgCategory { Folder = L.T("Music", "Muzică"), Glyph = "", Exts = new[] { ".mp3", ".wav", ".flac", ".aac", ".ogg", ".m4a", ".wma", ".opus", ".aiff" } },
+            new OrgCategory { Folder = L.T("Documents", "Documente"), Glyph = "", Exts = new[] { ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".rtf", ".odt", ".ods", ".odp", ".csv", ".md", ".epub", ".xps" } },
+            new OrgCategory { Folder = L.T("Archives", "Arhive"), Glyph = "", Exts = new[] { ".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz", ".iso", ".img", ".cab" } },
+            new OrgCategory { Folder = L.T("Installers", "Instalatori"), Glyph = "", Exts = new[] { ".exe", ".msi", ".msix", ".msixbundle", ".appx", ".appxbundle", ".apk" } },
+            new OrgCategory { Folder = L.T("Code", "Cod"), Glyph = "", Exts = new[] { ".py", ".js", ".ts", ".html", ".htm", ".css", ".json", ".xml", ".cs", ".cpp", ".c", ".h", ".java", ".php", ".sql", ".ps1", ".bat", ".sh", ".ipynb" } },
+            new OrgCategory { Folder = L.T("Torrents", "Torrente"), Glyph = "", Exts = new[] { ".torrent" } },
         };
 
         static readonly string[] Skip = { ".crdownload", ".part", ".partial", ".tmp", ".download", ".opdownload" };

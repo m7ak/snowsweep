@@ -31,6 +31,13 @@ namespace SnowSweep
         public bool Checked;
         public bool IsRecycleBin;
         public Func<IEnumerable<JunkTarget>> Targets;
+        /// <summary>0 = sigur de sters, 1 = la alegerea ta (are un compromis).</summary>
+        public int Group;
+        /// <summary>Pentru categorii speciale: masurarea marimii si curatarea proprie.</summary>
+        public Func<long> Probe;
+        public Func<(long freed, int failed)> Custom;
+        /// <summary>Text afisat cand marimea nu se poate estima dinainte.</summary>
+        public string Note;
 
         // rezultate
         public long Size, Count;
@@ -87,14 +94,38 @@ namespace SnowSweep
                 yield return T(root, c);
         }
 
+        static string Steam()
+        {
+            try
+            {
+                using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam"))
+                    if (k?.GetValue("SteamPath") is string sp) return sp.Replace('/', '\\');
+            }
+            catch { }
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Steam");
+        }
+
+        static long RootFileSize(string name)
+        {
+            long size = 0;
+            Native.Enumerate(Advisor.SysDrive, (n, a, s, t) => { if (string.Equals(n, name, StringComparison.OrdinalIgnoreCase)) size = s; });
+            return size;
+        }
+
+        static string Sys(string name) => Path.Combine(Advisor.SysDrive, name);
+
         public static List<JunkCategory> Build()
         {
+            string dl = Native.DownloadsFolder();
+            string steam = Steam();
+            var upgradeDirs = new[] { "Windows.old", "$Windows.~BT", "$Windows.~WS", "$WinREAgent", "$GetCurrent" };
             return new List<JunkCategory>
             {
+                // ----------------------------- SIGUR DE STERS -----------------------------
                 new JunkCategory
                 {
-                    Name = "Fișiere temporare", Glyph = "", Checked = true,
-                    Desc = "Fișiere lăsate în urmă de programe și instalări (folderul Temp).",
+                    Name = L.T("Temporary files", "Fișiere temporare"), Glyph = "\uE7C3", Checked = true,
+                    Desc = L.T("Leftovers from programs and installers (Temp folders).", "Resturi lăsate de programe și instalatori (folderele Temp)."),
                     Targets = () => new[]
                     {
                         new JunkTarget(Path.GetTempPath(), "*", true, 2),
@@ -103,14 +134,14 @@ namespace SnowSweep
                 },
                 new JunkCategory
                 {
-                    Name = "Coș de reciclare", Glyph = "", Checked = true, IsRecycleBin = true,
-                    Desc = "Fișierele pe care le-ai șters deja, dar care încă ocupă spațiu.",
+                    Name = L.T("Recycle Bin", "Coș de reciclare"), Glyph = "\uE74D", Checked = true, IsRecycleBin = true,
+                    Desc = L.T("Files you already deleted that still take space.", "Fișiere deja șterse care încă ocupă spațiu."),
                     Targets = () => new JunkTarget[0]
                 },
                 new JunkCategory
                 {
-                    Name = "Cache browsere", Glyph = "", Checked = true,
-                    Desc = "Chrome, Edge, Firefox, Brave, Opera, Vivaldi — fără parole, istoric sau cookie-uri.",
+                    Name = L.T("Browser cache", "Cache browsere"), Glyph = "\uE774", Checked = true,
+                    Desc = L.T("Chrome, Edge, Firefox, Brave, Opera, Vivaldi — passwords, history and cookies are NOT touched.", "Chrome, Edge, Firefox, Brave, Opera, Vivaldi — parolele, istoricul și cookie-urile NU sunt atinse."),
                     Targets = () => Chromium(Path.Combine(Local, "Google", "Chrome", "User Data"))
                         .Concat(Chromium(Path.Combine(Local, "Microsoft", "Edge", "User Data")))
                         .Concat(Chromium(Path.Combine(Local, "BraveSoftware", "Brave-Browser", "User Data")))
@@ -126,8 +157,8 @@ namespace SnowSweep
                 },
                 new JunkCategory
                 {
-                    Name = "Cache aplicații", Glyph = "", Checked = true,
-                    Desc = "Discord, Spotify, Steam, Teams, Slack, VS Code — se refac singure.",
+                    Name = L.T("App cache", "Cache aplicații"), Glyph = "\uE71D", Checked = true,
+                    Desc = L.T("Discord, Spotify, Teams, Slack, VS Code — rebuilt automatically.", "Discord, Spotify, Teams, Slack, VS Code — se refac automat."),
                     Targets = () => Electron(Path.Combine(Roaming, "discord"))
                         .Concat(Electron(Path.Combine(Roaming, "Slack")))
                         .Concat(Electron(Path.Combine(Roaming, "Microsoft", "Teams")))
@@ -136,30 +167,46 @@ namespace SnowSweep
                         {
                             T(Roaming, "Code", "CachedData"),
                             T(Local, "Spotify", "Data"),
-                            T(Local, "Steam", "htmlcache"),
                             T(Local, "Packages", "MSTeams_8wekyb3d8bbwe", "LocalCache", "Microsoft", "MSTeams", "EBWebView", "Default", "Cache"),
+                            T(Local, "Microsoft", "Windows", "INetCache"),
                         })
                 },
                 new JunkCategory
                 {
-                    Name = "Cache Windows Update", Glyph = "", Checked = true,
-                    Desc = "Pachete de actualizare deja instalate, păstrate inutil.",
-                    Targets = () => new[] { T(Win, "SoftwareDistribution", "Download") }
+                    Name = L.T("Steam leftovers", "Resturi Steam"), Glyph = "\uE7FC", Checked = true,
+                    Desc = L.T("Steam web cache, logs and crash dumps. Your games are not touched.", "Cache web, loguri și crash dumps Steam. Jocurile nu sunt atinse."),
+                    Targets = () => new[]
+                    {
+                        T(steam, "appcache", "httpcache"), T(steam, "dumps"), T(steam, "logs"), T(steam, "depotcache"),
+                        T(Local, "Steam", "htmlcache"),
+                    }
                 },
                 new JunkCategory
                 {
-                    Name = "Optimizare livrare", Glyph = "", Checked = true,
-                    Desc = "Fișiere Delivery Optimization descărcate pentru actualizări.",
+                    Name = L.T("Windows Update cache", "Cache Windows Update"), Glyph = "\uE896", Checked = true,
+                    Desc = L.T("Update packages that are already installed.", "Pachete de actualizare deja instalate."),
                     Targets = () => new[]
                     {
+                        T(Win, "SoftwareDistribution", "Download"),
                         T(Win, "ServiceProfiles", "NetworkService", "AppData", "Local", "Microsoft", "Windows", "DeliveryOptimization", "Cache"),
                         T(Win, "SoftwareDistribution", "DeliveryOptimization"),
                     }
                 },
                 new JunkCategory
                 {
-                    Name = "Rapoarte de erori și crash dumps", Glyph = "", Checked = true,
-                    Desc = "Rapoarte trimise deja la Microsoft și fișiere de memorie după blocări.",
+                    Name = L.T("Driver installer leftovers", "Resturi instalare drivere"), Glyph = "\uE7F8", Checked = true,
+                    Desc = L.T("Files extracted by NVIDIA / AMD driver setups (C:\\NVIDIA, C:\\AMD) and old driver downloads.", "Fișiere extrase la instalarea driverelor NVIDIA / AMD (C:\\NVIDIA, C:\\AMD) și descărcări vechi."),
+                    Targets = () => new[]
+                    {
+                        new JunkTarget(Sys("NVIDIA")), new JunkTarget(Sys("AMD")),
+                        T(ProgData, "NVIDIA Corporation", "Downloader"),
+                        T(Local, "NVIDIA Corporation", "NV_Cache"),
+                    }
+                },
+                new JunkCategory
+                {
+                    Name = L.T("Crash dumps & error reports", "Crash dumps și rapoarte de erori"), Glyph = "\uE7BA", Checked = true,
+                    Desc = L.T("Reports already sent to Microsoft and memory dumps from crashes.", "Rapoarte deja trimise la Microsoft și fișiere de memorie după blocări."),
                     Targets = () => new[]
                     {
                         T(ProgData, "Microsoft", "Windows", "WER", "ReportArchive"),
@@ -174,20 +221,80 @@ namespace SnowSweep
                 },
                 new JunkCategory
                 {
-                    Name = "Jurnale Windows", Glyph = "", Checked = true,
-                    Desc = "Fișiere de log mai vechi de 2 zile.",
+                    Name = L.T("Windows logs", "Jurnale Windows"), Glyph = "\uE8FD", Checked = true,
+                    Desc = L.T("Log files older than 2 days.", "Fișiere log mai vechi de 2 zile."),
                     Targets = () => new[]
                     {
                         new JunkTarget(Path.Combine(Win, "Logs"), "*.log", true, 48),
                         new JunkTarget(Path.Combine(Win, "Logs"), "*.etl", true, 48),
                         new JunkTarget(Path.Combine(Win, "Logs", "CBS"), "*.cab", true, 48),
                         new JunkTarget(Path.Combine(Win, "Panther"), "*.log", true, 48),
+                        new JunkTarget(Sys("PerfLogs")),
                     }
                 },
                 new JunkCategory
                 {
-                    Name = "Cache shadere GPU", Glyph = "", Checked = false,
-                    Desc = "NVIDIA / AMD / Intel / DirectX. Se regenerează; primul start al jocurilor poate dura puțin.",
+                    Name = L.T("Developer caches", "Cache pentru programatori"), Glyph = "\uE943", Checked = true,
+                    Desc = L.T("npm, pip, yarn and NuGet download caches — re-downloaded when needed.", "Cache-urile npm, pip, yarn și NuGet — se descarcă din nou la nevoie."),
+                    Targets = () => new[]
+                    {
+                        T(Local, "npm-cache"), T(Roaming, "npm-cache"), T(Local, "pip", "cache"), T(Local, "Yarn", "Cache"),
+                        T(Local, "NuGet", "v3-cache"), T(Local, "pnpm-cache"),
+                    }
+                },
+
+                // ----------------------------- LA ALEGEREA TA -----------------------------
+                new JunkCategory
+                {
+                    Group = 1, Name = L.T("Previous Windows installation", "Instalarea Windows anterioară"), Glyph = "\uE7EF", Checked = false,
+                    Desc = L.T("Windows.old and upgrade leftovers. Often 10–30 GB. You won't be able to roll back to the old Windows version.", "Windows.old și resturi de actualizare. Deseori 10–30 GB. Nu vei mai putea reveni la versiunea veche de Windows."),
+                    Targets = () => new JunkTarget[0],
+                    Probe = () => upgradeDirs.Select(Sys).Where(Directory.Exists).Sum(d => Native.FolderSize(d, TimeSpan.FromSeconds(25))),
+                    Custom = () =>
+                    {
+                        long before = Advisor.FreeSpace();
+                        foreach (var d in upgradeDirs.Select(Sys)) Advisor.ForceDelete(d);
+                        return (Math.Max(0, Advisor.FreeSpace() - before), upgradeDirs.Select(Sys).Count(Directory.Exists));
+                    }
+                },
+                new JunkCategory
+                {
+                    Group = 1, Name = L.T("Hibernation file", "Fișierul de hibernare"), Glyph = "\uE708", Checked = false,
+                    Desc = L.T("hiberfil.sys. Turning hibernation off removes it. You lose Hibernate and Fast Startup; Sleep still works.", "hiberfil.sys. Dezactivarea hibernării îl elimină. Pierzi Hibernarea și Fast Startup; Sleep merge în continuare."),
+                    Targets = () => new JunkTarget[0],
+                    Probe = () => RootFileSize("hiberfil.sys"),
+                    Custom = () =>
+                    {
+                        long before = Advisor.FreeSpace();
+                        Advisor.RunHidden("powercfg.exe", "-h off", 2);
+                        System.Threading.Thread.Sleep(1000);
+                        return (Math.Max(0, Advisor.FreeSpace() - before), 0);
+                    }
+                },
+                new JunkCategory
+                {
+                    Group = 1, Name = L.T("Windows update cleanup", "Curățare actualizări Windows"), Glyph = "\uE90F", Checked = false,
+                    Note = L.T("1–5 GB, est.", "1–5 GB, estimat"),
+                    Desc = L.T("Microsoft's official tool (DISM) removes old versions of system files replaced by updates. Safe, but can take 5–15 minutes.", "Unealta oficială Microsoft (DISM) elimină versiunile vechi ale fișierelor înlocuite de actualizări. Sigur, dar poate dura 5–15 minute."),
+                    Targets = () => new JunkTarget[0],
+                    Probe = () => 0,
+                    Custom = () =>
+                    {
+                        long before = Advisor.FreeSpace();
+                        int code = Advisor.RunHidden("dism.exe", "/Online /Cleanup-Image /StartComponentCleanup", 40);
+                        return (Math.Max(0, Advisor.FreeSpace() - before), code == 0 ? 0 : 1);
+                    }
+                },
+                new JunkCategory
+                {
+                    Group = 1, Name = L.T("Old installers in Downloads", "Kituri vechi din Descărcări"), Glyph = "\uE896", Checked = false,
+                    Desc = L.T("Setup files (.exe, .msi) and disk images (.iso) older than a week, sitting in Downloads.", "Fișiere de instalare (.exe, .msi) și imagini de disc (.iso) mai vechi de o săptămână din Descărcări."),
+                    Targets = () => new[] { "*.exe", "*.msi", "*.msix", "*.msixbundle", "*.iso", "*.img" }.Select(x => new JunkTarget(dl, x, false, 24 * 7))
+                },
+                new JunkCategory
+                {
+                    Group = 1, Name = L.T("GPU shader cache", "Cache shadere GPU"), Glyph = "\uE7FC", Checked = false,
+                    Desc = L.T("NVIDIA / AMD / Intel / DirectX. Rebuilt automatically; games may stutter briefly on first launch.", "NVIDIA / AMD / Intel / DirectX. Se refac; jocurile pot sacada puțin la prima pornire."),
                     Targets = () => new[]
                     {
                         T(Local, "D3DSCache"),
@@ -202,8 +309,8 @@ namespace SnowSweep
                 },
                 new JunkCategory
                 {
-                    Name = "Miniaturi imagini", Glyph = "", Checked = false,
-                    Desc = "Cache-ul de previzualizări din Explorer. Se refac când deschizi folderele.",
+                    Group = 1, Name = L.T("Thumbnail cache", "Cache miniaturi"), Glyph = "\uE8B9", Checked = false,
+                    Desc = L.T("Picture previews in Explorer. Rebuilt when you open the folders.", "Previzualizările din Explorer. Se refac când deschizi folderele."),
                     Targets = () => new[]
                     {
                         new JunkTarget(Path.Combine(Local, "Microsoft", "Windows", "Explorer"), "thumbcache_*.db", false),
@@ -225,6 +332,14 @@ namespace SnowSweep
                     if (Native.SHQueryRecycleBinW(null, ref info) == 0) { c.Size = info.i64Size; c.Count = info.i64NumItems; }
                 }
                 catch { }
+                c.Scanned = true;
+                return;
+            }
+
+            if (c.Probe != null)
+            {
+                try { c.Size = c.Probe(); } catch { c.Size = 0; }
+                c.Count = c.Size > 0 ? 1 : 0;
                 c.Scanned = true;
                 return;
             }
@@ -280,6 +395,12 @@ namespace SnowSweep
                 catch { failed = 1; return 0; }
             }
 
+            if (c.Custom != null)
+            {
+                try { var (fr, fl) = c.Custom(); failed = fl; return fr; }
+                catch (Exception ex) { Log.Write("custom clean: " + ex.Message); failed = 1; return 0; }
+            }
+
             long freed = 0;
             foreach (var (path, size) in c.Found)
             {
@@ -314,6 +435,7 @@ namespace SnowSweep
 
         public long Total => Cats.Sum(c => c.Size);
         public long Selected => Cats.Where(c => c.Checked).Sum(c => c.Size);
+        public long SafeTotal => Cats.Where(c => c.Group == 0).Sum(c => c.Size);
 
         public async Task ScanAsync()
         {

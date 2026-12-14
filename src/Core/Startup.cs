@@ -24,11 +24,11 @@ namespace SnowSweep
         public static List<StartupItem> Load()
         {
             var list = new List<StartupItem>();
-            AddRegistry(list, RegistryHive.CurrentUser, RegistryView.Registry64, Approved + "Run", "Utilizator curent");
-            AddRegistry(list, RegistryHive.LocalMachine, RegistryView.Registry64, Approved + "Run", "Toți utilizatorii");
-            AddRegistry(list, RegistryHive.LocalMachine, RegistryView.Registry32, Approved + "Run32", "Toți utilizatorii");
-            AddFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.Startup), RegistryHive.CurrentUser, "Folder pornire");
-            AddFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), RegistryHive.LocalMachine, "Folder pornire (toți)");
+            AddRegistry(list, RegistryHive.CurrentUser, RegistryView.Registry64, Approved + "Run", L.T("Current user", "Utilizator curent"));
+            AddRegistry(list, RegistryHive.LocalMachine, RegistryView.Registry64, Approved + "Run", L.T("All users", "Toți utilizatorii"));
+            AddRegistry(list, RegistryHive.LocalMachine, RegistryView.Registry32, Approved + "Run32", L.T("All users", "Toți utilizatorii"));
+            AddFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.Startup), RegistryHive.CurrentUser, L.T("Startup folder", "Folder pornire"));
+            AddFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), RegistryHive.LocalMachine, L.T("Startup folder (all users)", "Folder pornire (toți)"));
             return list.OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         }
 

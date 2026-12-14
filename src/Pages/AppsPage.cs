@@ -11,9 +11,9 @@ namespace SnowSweep
     class AppsPage : PageBase
     {
         readonly StackPanel list = new StackPanel();
-        readonly TextBlock summary = Th.Txt("Se încarcă programele…", 13, Th.Text2);
-        readonly Segmented sort = new Segmented("Mărime", "Nume", "Dată instalare");
-        readonly SearchBox search = new SearchBox("Caută un program…", 260);
+        readonly TextBlock summary = Th.Txt(L.T("Loading programs…", "Se încarcă programele…"), 13, Th.Text2);
+        readonly Segmented sort = new Segmented(L.T("Size", "Mărime"), L.T("Name", "Nume"), L.T("Install date", "Dată instalare"));
+        readonly SearchBox search = new SearchBox(L.T("Search programs…", "Caută un program…"), 260);
         readonly ScrollViewer scroll;
         List<InstalledApp> apps = new List<InstalledApp>();
         bool loaded, loading;
@@ -28,15 +28,15 @@ namespace SnowSweep
 
             var right = new StackPanel { Orientation = Orientation.Horizontal };
             right.Children.Add(search);
-            var refresh = new Btn(null, "", BtnKind.Secondary, 38).Tip("Reîmprospătează");
+            var refresh = new Btn(null, "", BtnKind.Secondary, 38).Tip(L.T("Refresh", "Reîmprospătează"));
             refresh.Margin = new Thickness(8, 0, 0, 0);
             refresh.Click += () => Load(true);
             right.Children.Add(refresh);
-            var settings = new Btn(null, "", BtnKind.Secondary, 38).Tip("Aplicații în Setări Windows");
+            var settings = new Btn(null, "", BtnKind.Secondary, 38).Tip(L.T("Apps in Windows Settings", "Aplicații în Setări Windows"));
             settings.Margin = new Thickness(8, 0, 0, 0);
             settings.Click += () => FileOps.Open("ms-settings:appsfeatures");
             right.Children.Add(settings);
-            Children.Add(Header("Programe instalate", "Ordonate după cât spațiu ocupă. Dezinstalează ce nu mai folosești.", right));
+            Children.Add(Header(L.T("Installed programs", "Programe instalate"), L.T("Sorted by how much space they take. Uninstall what you no longer use.", "Ordonate după cât spațiu ocupă. Dezinstalează ce nu mai folosești."), right));
 
             var bar = new Grid { Margin = new Thickness(0, 0, 0, 12) };
             bar.Children.Add(sort);
@@ -60,13 +60,13 @@ namespace SnowSweep
         {
             if (loading) return;
             loading = true;
-            summary.Text = "Se încarcă programele…";
+            summary.Text = L.T("Loading programs…", "Se încarcă programele…");
             list.Children.Clear();
             list.Children.Add(new Shimmer(3) { Margin = new Thickness(16) });
             apps = await Task.Run(() => Apps.Load());
             loaded = true;
             Render();
-            summary.Text += "  ·  calculez mărimile lipsă…";
+            summary.Text += L.T("  ·  measuring missing sizes…", "  ·  calculez mărimile lipsă…");
             var copy = apps;
             await Task.Run(() => { Apps.ComputeMissingSizes(copy); Apps.LoadIcons(copy); });
             loading = false;
@@ -86,12 +86,12 @@ namespace SnowSweep
                 default: q = q.OrderByDescending(a => a.Size); break;
             }
             var items = q.ToList();
-            summary.Text = Fmt.Plural(apps.Count, "program", "programe") + "  ·  " + Fmt.Size(apps.Sum(a => a.Size)) + " în total";
+            summary.Text = Fmt.Count(apps.Count, "program", "programs", "program", "programe") + "  ·  " + Fmt.Size(apps.Sum(a => a.Size)) + L.T(" in total", " în total");
             list.Children.Clear();
             scroll.ScrollToTop();
             if (items.Count == 0)
             {
-                var t = Th.Txt(filter.Length > 0 ? "Niciun program nu se potrivește căutării." : "Nu am găsit programe.", 13, Th.Text3);
+                var t = Th.Txt(filter.Length > 0 ? L.T("No program matches your search.", "Niciun program nu se potrivește căutării.") : L.T("No programs found.", "Nu am găsit programe."), 13, Th.Text3);
                 t.Margin = new Thickness(16);
                 list.Children.Add(t);
                 return;
@@ -127,7 +127,7 @@ namespace SnowSweep
             var meta = new List<string>();
             if (!string.IsNullOrEmpty(a.Publisher)) meta.Add(a.Publisher);
             if (!string.IsNullOrEmpty(a.Version)) meta.Add("v" + a.Version);
-            if (a.InstallDate.HasValue) meta.Add(a.InstallDate.Value.ToString("dd MMM yyyy", Fmt.Ro));
+            if (a.InstallDate.HasValue) meta.Add(Fmt.Date(a.InstallDate.Value));
             nm.Children.Add(Th.Txt(string.Join("  ·  ", meta), 11.5, Th.Text3));
             nm.ToolTip = a.Name;
             Grid.SetColumn(nm, 1);
@@ -141,11 +141,11 @@ namespace SnowSweep
             var sz = Th.Txt(a.Size > 0 ? Fmt.Size(a.Size) : "—", 13.5, a.Size > 0 ? Th.Text : Th.Text3, FontWeights.SemiBold);
             sz.HorizontalAlignment = HorizontalAlignment.Right;
             sz.Margin = new Thickness(0, 0, 16, 0);
-            if (a.SizeFromFolder) sz.ToolTip = "Calculat din folderul de instalare";
+            if (a.SizeFromFolder) sz.ToolTip = L.T("Measured from the install folder", "Calculat din folderul de instalare");
             Grid.SetColumn(sz, 3);
             g.Children.Add(sz);
 
-            var un = new Btn("Dezinstalează", "", BtnKind.Danger, 32) { HorizontalAlignment = HorizontalAlignment.Right };
+            var un = new Btn(L.T("Uninstall", "Dezinstalează"), "", BtnKind.Danger, 32) { HorizontalAlignment = HorizontalAlignment.Right };
             un.Click += () => Uninstall(a);
             Grid.SetColumn(un, 4);
             g.Children.Add(un);
@@ -158,13 +158,13 @@ namespace SnowSweep
 
         async void Uninstall(InstalledApp a)
         {
-            int r = await Ui.Ask("Dezinstalezi " + a.Name + "?",
-                "Se va deschide dezinstalatorul programului" + (a.Size > 0 ? " (" + Fmt.Size(a.Size) + ")" : "") + ". Urmează pașii din fereastra lui, apoi apasă Reîmprospătează.",
-                "", Th.Red, ("Anulează", BtnKind.Ghost), ("Dezinstalează", BtnKind.Primary));
+            int r = await Ui.Ask(L.T("Uninstall ", "Dezinstalezi ") + a.Name + "?",
+                L.T("The program's own uninstaller will open", "Se va deschide dezinstalatorul programului") + (a.Size > 0 ? " (" + Fmt.Size(a.Size) + ")" : "") + L.T(". Follow its steps, then press Refresh.", ". Urmează pașii din fereastra lui, apoi apasă Reîmprospătează."),
+                "", Th.Red, (L.T("Cancel", "Anulează"), BtnKind.Ghost), (L.T("Uninstall", "Dezinstalează"), BtnKind.Primary));
             if (r != 1) return;
             var err = Apps.RunUninstall(a);
-            if (err != null) Ui.Toast("Nu am putut porni dezinstalarea: " + err, false);
-            else Ui.Toast("Dezinstalatorul pentru " + a.Name + " a pornit.");
+            if (err != null) Ui.Toast(L.T("Couldn't start the uninstaller: ", "Nu am putut porni dezinstalarea: ") + err, false);
+            else Ui.Toast(L.T("Uninstaller for ", "Dezinstalatorul pentru ") + a.Name + L.T(" started.", " a pornit."));
         }
     }
 }

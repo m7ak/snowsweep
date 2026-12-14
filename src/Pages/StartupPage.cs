@@ -18,9 +18,9 @@ namespace SnowSweep
         public StartupPage()
         {
             var sp = new StackPanel { Margin = PagePad };
-            var refresh = new Btn("Reîmprospătează", "", BtnKind.Ghost);
+            var refresh = new Btn(L.T("Refresh", "Reîmprospătează"), "", BtnKind.Ghost);
             refresh.Click += Load;
-            sp.Children.Add(Header("Pornire Windows", "Programele care pornesc odată cu Windows. Mai puține = PC care pornește mai repede.", refresh));
+            sp.Children.Add(Header(L.T("Startup apps", "Pornire Windows"), L.T("Programs that start with Windows. Fewer = a PC that boots faster.", "Programele care pornesc odată cu Windows. Mai puține = PC care pornește mai repede."), refresh));
 
             var info = new Grid();
             info.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -28,7 +28,7 @@ namespace SnowSweep
             info.Children.Add(Th.IconBubble("", Th.Green, Th.GreenSoft, 40, 16));
             var it = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
             it.Children.Add(summary);
-            it.Children.Add(Th.Txt("Dezactivarea nu șterge programul — doar nu mai pornește singur. O poți reactiva oricând.", 12, Th.Text3));
+            it.Children.Add(Th.Txt(L.T("Disabling doesn't remove the program — it just won't start on its own. You can turn it back on anytime.", "Dezactivarea nu șterge programul — doar nu mai pornește singur. O poți reactiva oricând."), 12, Th.Text3));
             Grid.SetColumn(it, 1);
             info.Children.Add(it);
             var ic = Th.Card(info, 18);
@@ -43,7 +43,7 @@ namespace SnowSweep
         async void Load()
         {
             loaded = true;
-            summary.Text = "Se încarcă…";
+            summary.Text = L.T("Loading…", "Se încarcă…");
             items = await Task.Run(() =>
             {
                 var l = Startup.Load();
@@ -56,7 +56,7 @@ namespace SnowSweep
         void UpdateSummary()
         {
             int on = items.Count(i => i.Enabled);
-            summary.Text = Fmt.Plural(on, "program pornește", "programe pornesc") + " automat  ·  " + Fmt.Plural(items.Count - on, "dezactivat", "dezactivate");
+            summary.Text = Fmt.Count(on, "program starts", "programs start", "program pornește", "programe pornesc") + L.T(" automatically  ·  ", " automat  ·  ") + Fmt.Count(items.Count - on, "disabled", "disabled", "dezactivat", "dezactivate");
             summary.FontWeight = FontWeights.SemiBold;
             summary.Foreground = Th.Text;
         }
@@ -67,7 +67,7 @@ namespace SnowSweep
             list.Children.Clear();
             if (items.Count == 0)
             {
-                list.Children.Add(Th.Txt("Nu am găsit programe la pornire.", 13, Th.Text3));
+                list.Children.Add(Th.Txt(L.T("No startup programs found.", "Nu am găsit programe la pornire."), 13, Th.Text3));
                 return;
             }
             foreach (var i in items) list.Children.Add(Row(i));
@@ -98,7 +98,7 @@ namespace SnowSweep
             g.Children.Add(src);
 
             var right = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-            var state = Th.Txt(it.Enabled ? "Activ" : "Oprit", 12, it.Enabled ? Th.Green : Th.Text3, FontWeights.SemiBold);
+            var state = Th.Txt(it.Enabled ? L.T("On", "Activ") : L.T("Off", "Oprit"), 12, it.Enabled ? Th.Green : Th.Text3, FontWeights.SemiBold);
             state.Margin = new Thickness(0, 0, 10, 0);
             state.Width = 40;
             state.TextAlignment = TextAlignment.Right;
@@ -108,15 +108,15 @@ namespace SnowSweep
             {
                 if (Startup.SetEnabled(it, on))
                 {
-                    state.Text = on ? "Activ" : "Oprit";
+                    state.Text = on ? L.T("On", "Activ") : L.T("Off", "Oprit");
                     state.Foreground = on ? Th.Green : Th.Text3;
                     UpdateSummary();
-                    Ui.Toast(it.Name + (on ? " va porni cu Windows." : " nu mai pornește cu Windows."));
+                    Ui.Toast(it.Name + (on ? L.T(" will start with Windows.", " va porni cu Windows.") : L.T(" won't start with Windows anymore.", " nu mai pornește cu Windows.")));
                 }
                 else
                 {
                     tg.IsOn = !on;
-                    Ui.Toast("Nu am putut modifica " + it.Name + ".", false);
+                    Ui.Toast(L.T("Couldn't change ", "Nu am putut modifica ") + it.Name + ".", false);
                 }
             };
             right.Children.Add(tg);

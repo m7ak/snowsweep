@@ -152,6 +152,7 @@ namespace SnowSweep
     {
         static string FilePath => System.IO.Path.Combine(Log.Dir, "settings.ini");
         public static bool Snow = true;
+        public static string Lang = "en";
 
         public static void Load()
         {
@@ -159,7 +160,10 @@ namespace SnowSweep
             {
                 if (!System.IO.File.Exists(FilePath)) return;
                 foreach (var line in System.IO.File.ReadAllLines(FilePath))
+                {
                     if (line.StartsWith("snow=")) Snow = line.Substring(5).Trim() != "0";
+                    if (line.StartsWith("lang=")) Lang = line.Substring(5).Trim() == "ro" ? "ro" : "en";
+                }
             }
             catch { }
         }
@@ -169,9 +173,16 @@ namespace SnowSweep
             try
             {
                 System.IO.Directory.CreateDirectory(Log.Dir);
-                System.IO.File.WriteAllText(FilePath, "snow=" + (Snow ? "1" : "0") + Environment.NewLine);
+                System.IO.File.WriteAllText(FilePath, "snow=" + (Snow ? "1" : "0") + Environment.NewLine + "lang=" + Lang + Environment.NewLine);
             }
             catch { }
         }
+    }
+
+    /// <summary>Traduceri: engleza implicit, romana optional.</summary>
+    static class L
+    {
+        public static bool Ro => Settings.Lang == "ro";
+        public static string T(string en, string ro) => Ro ? ro : en;
     }
 }

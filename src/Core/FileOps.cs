@@ -20,32 +20,43 @@ namespace SnowSweep
         public static SafetyResult Check(string path, bool isDir)
         {
             var p = Norm(path);
-            var name = Path.GetFileName(p);
-            string win = Norm(Environment.GetFolderPath(Environment.SpecialFolder.Windows));
-            string pf = Norm(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
-            string pf86 = Norm(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86));
-            string pd = Norm(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData));
             string profile = Norm(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
-            string users = Norm(Path.GetDirectoryName(profile) ?? "");
-
             if (p.Length <= 2)
-                return new SafetyResult { Blocked = true, Message = "Nu poți șterge o unitate întreagă." };
-            if (name == "hiberfil.sys")
-                return new SafetyResult { Blocked = true, OfferHibernateOff = true, Message = "Acesta este fișierul de hibernare, gestionat de Windows. Nu poate fi șters direct, dar îl poți elimina dezactivând hibernarea (Fast Startup va fi și el oprit)." };
-            if (name == "pagefile.sys" || name == "swapfile.sys")
-                return new SafetyResult { Blocked = true, Message = "Acesta este fișierul de paginare (memorie virtuală) al Windows. Mărimea lui se poate schimba din Setări avansate de sistem → Performanță → Memorie virtuală." };
-            if (name == "dumpstack.log.tmp" || p.Contains("\\system volume information") || p.Contains("\\$recycle.bin") || p.EndsWith("\\$windows.~ws") || p.Contains("\\windows\\winsxs"))
-                return new SafetyResult { Blocked = true, Message = "Acesta este un element protejat al sistemului. Pentru a curăța coșul sau fișierele de sistem folosește secțiunea Curățare junk." };
-            if (p == win || p.StartsWith(win + "\\"))
-                return new SafetyResult { Blocked = true, Message = "Folderul Windows conține fișiere de sistem. Ștergerea lor poate face PC-ul să nu mai pornească. Folosește Curățare junk pentru partea sigură." };
-            if (p == pf || p == pf86 || p == pd || p == users || p == profile || p == win)
-                return new SafetyResult { Blocked = true, Message = "Acesta este un folder de bază al Windows și nu poate fi șters." };
-
-            if (p.StartsWith(pf + "\\") || (pf86.Length > 0 && p.StartsWith(pf86 + "\\")))
-                return new SafetyResult { Message = "Folderul aparține probabil unui program instalat. Recomandat: dezinstalează-l din secțiunea Programe, ca să nu rămână resturi în sistem." };
-            if (p.StartsWith(pd + "\\") || p.Contains("\\appdata\\"))
-                return new SafetyResult { Message = "Folderul conține date ale unor aplicații. Unele programe s-ar putea să-și piardă setările sau să nu mai funcționeze corect." };
+                return new SafetyResult { Blocked = true, Message = L.T("You can't delete a whole drive.", "Nu poți șterge o unitate întreagă.") };
+            if (p == profile)
+                return new SafetyResult { Blocked = true, Message = L.T("This is your user folder and can't be deleted.", "Acesta e folderul tău de utilizator și nu poate fi șters.") };
+            var ins = Advisor.Explain(path, isDir);
+            if (ins.Special == "hiberfil")
+                return new SafetyResult { Blocked = true, OfferHibernateOff = true, Message = ins.What + "\n\n" + ins.Advice };
+            if (ins.V == Verdict.System)
+                return new SafetyResult { Blocked = true, Message = ins.What + (ins.Advice != null ? "\n\n" + ins.Advice : "") };
+            if (ins.V == Verdict.App)
+                return new SafetyResult { Message = ins.What + " " + L.T("Better: uninstall it from the Programs page so nothing breaks or stays behind.", "Mai bine: dezinstalează-l din pagina Programe, ca să nu se strice nimic și să nu rămână resturi.") };
+            if (ins.V == Verdict.Review)
+                return new SafetyResult { Message = ins.Advice ?? ins.What };
             return new SafetyResult();
+        }
+
+        /// <summary>Goleste un folder (sterge tot continutul), dar pastreaza folderul.</summary>
+        public static long EmptyDir(string dir, out int failed)
+        {
+            long freed = 0; int f = 0;
+            var subs = new System.Collections.Generic.List<(string path, bool link)>();
+            Native.Enumerate(dir, (n, attr, size, time) =>
+            {
+                var full = Native.Combine(dir, n);
+                if ((attr & Native.ATTR_DIRECTORY) != 0) subs.Add((full, (attr & Native.ATTR_REPARSE) != 0));
+                else if (Native.DeleteFileForce(full)) freed += Native.IsCloudOnly(attr) ? 0 : size;
+                else f++;
+            });
+            foreach (var (sp, link) in subs)
+            {
+                if (link) { if (!Native.RemoveDirectoryW(Native.LongPath(sp))) f++; continue; }
+                freed += DeletePermanent(sp, true, out int ff);
+                f += ff;
+            }
+            failed = f;
+            return freed;
         }
 
         /// <summary>Muta in Cosul de reciclare (ruleaza pe un fir STA dedicat).</summary>
@@ -60,7 +71,7 @@ namespace SnowSweep
                     else FileSystem.DeleteFile(path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
                     tcs.SetResult(null);
                 }
-                catch (OperationCanceledException) { tcs.SetResult("Operațiune anulată."); }
+                catch (OperationCanceledException) { tcs.SetResult(L.T("Cancelled.", "Operațiune anulată.")); }
                 catch (Exception ex) { tcs.SetResult(ex.Message); }
             });
             t.SetApartmentState(ApartmentState.STA);
