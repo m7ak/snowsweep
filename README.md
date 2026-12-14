@@ -1,5 +1,9 @@
 # ❄ SnowSweep — PC Cleaner (Ediția de Crăciun)
 
+![SnowSweep — află ce îți ocupă disk-ul și curăță totul](docs/prezentare.png)
+
+### ⬇ [Descarcă SnowSweep v1.0 (Windows 10 / 11)](https://github.com/m7ak/snowsweep/raw/snowsweep-v1/release/SnowSweep-v1.0.zip)
+
 Program pentru Windows 10 / 11 care îți arată exact ce îți ocupă spațiul și te ajută să faci curat.
 
 ## Cum îl pornești
